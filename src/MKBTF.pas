@@ -935,7 +935,7 @@ Procedure BTFileObj.BTCreate(RecLen: LongInt);
   BT^.IxName := FileBase('IX', False);
   mfAssign(BT^.DatFile, BT^.DatName);
   FileMode := fmReadWrite + fmDenyNone;
-  ReWrite(BT^.DatFile, 1);
+  mfRewrite(BT^.DatFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
     Begin
@@ -971,7 +971,7 @@ Procedure BTFileObj.CreateIndex;
     Exit;
     End;
   mfAssign(BT^.IxFile, BT^.IxName);
-  ReWrite(BT^.IxFile, 1);
+  mfRewrite(BT^.IxFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
     Begin
@@ -1132,7 +1132,7 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
     Else If Sv Then
       Begin
       mfAssign(BT^.DiaFile, BT^.DiaName);
-      ReWrite(BT^.DiaFile, 1);
+      mfRewrite(BT^.DiaFile, 1);
       BTError := IoResult;
       If BTError <> 0 Then
         Inc(BTError, btErrIOBase)
@@ -3246,7 +3246,7 @@ Procedure BTFileObj.AddAllKeys(Build: BTKeyFunc; IsVar: Boolean; ExpRead, ExpDel
     If Not MsgOpen Then
       Begin
       mfAssign(Msg, FileBase('MSG', False));
-      ReWrite(Msg);
+      mfRewrite(Msg);
       If IoResult <> 0 Then
         Begin
         BTError := btErrIOBase + 1;
@@ -3452,7 +3452,7 @@ Procedure BTFileObj.DoReorg(OldLen, NewLen: LongInt; MaxDiff: Word; IsVar: Boole
     If Not MsgOpen Then
       Begin
       mfAssign(Msg, FileBase('MSG', False));
-      ReWrite(Msg);
+      mfRewrite(Msg);
       If IoResult <> 0 Then
         Begin
         BTError := btErrIOBase + 1;
@@ -4665,7 +4665,7 @@ Procedure BTFileObj.OpenShared(Save: Boolean);
   If Existed Then
     mfReset(BT^.DiaFile, 1)
   Else
-    ReWrite(BT^.DiaFile, 1);
+    mfRewrite(BT^.DiaFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
     Begin
