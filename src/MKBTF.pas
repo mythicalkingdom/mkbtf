@@ -933,7 +933,7 @@ Procedure BTFileObj.BTCreate(RecLen: LongInt);
   MakeInfo(0);
   BT^.DatName := FileBase('DAT', False);
   BT^.IxName := FileBase('IX', False);
-  Assign(BT^.DatFile, BT^.DatName);
+  mfAssign(BT^.DatFile, BT^.DatName);
   FileMode := fmReadWrite + fmDenyNone;
   ReWrite(BT^.DatFile, 1);
   BTError := IoResult;
@@ -970,7 +970,7 @@ Procedure BTFileObj.CreateIndex;
       Dummy := EraseFile(BT^.IxName);
     Exit;
     End;
-  Assign(BT^.IxFile, BT^.IxName);
+  mfAssign(BT^.IxFile, BT^.IxName);
   ReWrite(BT^.IxFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
@@ -1014,12 +1014,12 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
   BT^.NrOfKeys := 0;
   FreeInfo;
   BT^.DatName := FileBase('DAT', True);
-  Assign(BT^.DatFile, BT^.DatName);
+  mfAssign(BT^.DatFile, BT^.DatName);
   If RO Then
     FileMode := fmReadOnly + fmDenyNone
   Else
     FileMode := fmReadWrite + fmDenyNone;
-  Reset(BT^.DatFile, 1);
+  mfReset(BT^.DatFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
     Begin
@@ -1048,8 +1048,8 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
   If BT^.NrOfKeys > 0 Then
     Begin
     BT^.IxName := FileBase('IX', True);
-    Assign(BT^.IxFile, BT^.IxName);
-    Reset(BT^.IxFile, 1);
+    mfAssign(BT^.IxFile, BT^.IxName);
+    mfReset(BT^.IxFile, 1);
     BTError := IoResult;
     If BTError <> 0 Then
       Begin
@@ -1098,12 +1098,12 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
     BT^.DiaName := FileBase('DIA', False);
     If FileExist(BT^.DiaName) Then
       Begin
-      Assign(BT^.DiaFile, BT^.DiaName);
+      mfAssign(BT^.DiaFile, BT^.DiaName);
       If RO Then
         FileMode := fmReadOnly + fmDenyNone
       Else
         FileMode := fmReadWrite + fmDenyNone;
-      Reset(BT^.DiaFile, 1);
+      mfReset(BT^.DiaFile, 1);
       BTError := IoResult;
       If BTError <> 0 Then
         Inc(BTError, btErrIOBase)
@@ -1131,7 +1131,7 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
       End
     Else If Sv Then
       Begin
-      Assign(BT^.DiaFile, BT^.DiaName);
+      mfAssign(BT^.DiaFile, BT^.DiaName);
       ReWrite(BT^.DiaFile, 1);
       BTError := IoResult;
       If BTError <> 0 Then
@@ -1153,7 +1153,7 @@ Procedure BTFileObj.OpenFiles(RO, Sv, Nt: Boolean);
       BT^.DiaOpen := False;
       If Not RO Then
         Begin
-        Erase(BT^.DiaFile);
+        mfErase(BT^.DiaFile);
         If IoResult <> 0 Then;
         End;
       End;
@@ -3245,7 +3245,7 @@ Procedure BTFileObj.AddAllKeys(Build: BTKeyFunc; IsVar: Boolean; ExpRead, ExpDel
     Begin
     If Not MsgOpen Then
       Begin
-      Assign(Msg, FileBase('MSG', False));
+      mfAssign(Msg, FileBase('MSG', False));
       ReWrite(Msg);
       If IoResult <> 0 Then
         Begin
@@ -3368,9 +3368,9 @@ Procedure BTFileObj.DoReindex(Build: BTKeyFunc; IsVar: Boolean);
     BTError := btErrNoData;
     Exit;
     End;
-  Assign(BT^.DatFile, BT^.DatName);
+  mfAssign(BT^.DatFile, BT^.DatName);
   FileMode := fmReadWrite + fmDenyNone;
-  Reset(BT^.DatFile, 1);
+  mfReset(BT^.DatFile, 1);
   BTError := IoResult;
   If BTError <> 0 Then
     Begin
@@ -3451,7 +3451,7 @@ Procedure BTFileObj.DoReorg(OldLen, NewLen: LongInt; MaxDiff: Word; IsVar: Boole
     Begin
     If Not MsgOpen Then
       Begin
-      Assign(Msg, FileBase('MSG', False));
+      mfAssign(Msg, FileBase('MSG', False));
       ReWrite(Msg);
       If IoResult <> 0 Then
         Begin
@@ -3554,8 +3554,8 @@ Procedure BTFileObj.DoReorg(OldLen, NewLen: LongInt; MaxDiff: Word; IsVar: Boole
       BTError := btErrNoData;
       Exit;
       End;
-    Assign(F, DatName);
-    Rename(F, SavName);
+    mfAssign(F, DatName);
+    mfRename(F, SavName);
     n := IoResult;
     If n <> 0 Then
       Begin
@@ -3579,9 +3579,9 @@ Procedure BTFileObj.DoReorg(OldLen, NewLen: LongInt; MaxDiff: Word; IsVar: Boole
   GetMem(OldBuf, OldSize);
   GetMem(NewBuf, NewSize);
   MsgOpen := False;
-  Assign(Sav, SavName);
+  mfAssign(Sav, SavName);
   FileMode := fmReadOnly + fmDenyNone;
-  Reset(Sav, 1);
+  mfReset(Sav, 1);
   n := IoResult;
   If n <> 0 Then
     BTError := btErrIOBase + n;
@@ -3662,7 +3662,7 @@ Procedure BTFileObj.DoReorg(OldLen, NewLen: LongInt; MaxDiff: Word; IsVar: Boole
     BTError := Err;
     Exit;
     End;
-  Erase(Sav);                          {the old data file is no longer needed}
+  mfErase(Sav);                          {the old data file is no longer needed}
   n := IoResult;
   AddAllKeys(Build, IsVar, 0, 0, False, btErrRexAbort);
   Err := BTError;
@@ -4660,10 +4660,10 @@ Procedure BTFileObj.OpenShared(Save: Boolean);
   Randomize;
   BT^.DiaName := FileBase('DIA', False);
   Existed := FileExist(BT^.DiaName);
-  Assign(BT^.DiaFile, BT^.DiaName);
+  mfAssign(BT^.DiaFile, BT^.DiaName);
   FileMode := fmReadWrite + fmDenyNone;
   If Existed Then
-    Reset(BT^.DiaFile, 1)
+    mfReset(BT^.DiaFile, 1)
   Else
     ReWrite(BT^.DiaFile, 1);
   BTError := IoResult;
