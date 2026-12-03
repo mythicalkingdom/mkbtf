@@ -1420,6 +1420,18 @@ Function BTFileObj.Repair: Boolean;
   Begin
   Repair := False;
   BTError := 0;
+  { The headers held in memory may be old: other stations have changed the files since they were read.  The log puts back only the headers
+    it holds, and the files are cut to the sizes in the headers at the end, so every header is read from the files first. }
+  For KNr := 0 to BT^.NrOfKeys Do
+    Begin
+    Stop := False;
+    If Not GetInfo(KNr, Stop) Then
+      Begin
+      If BTError = 0 Then
+        BTError := btErrRepair;
+      Exit;
+      End;
+    End;
   SaveSv := BT^.Save;
   BT^.Save := False;
   Len := FileSize(BT^.DiaFile);
@@ -4531,20 +4543,26 @@ Procedure BTFileObj.NetReadPrefix(HaveLock: Boolean);
         BTError := btErrLockFB;
         Exit;
         End;
+      Valid := NetFlagsValid;        {another station may have put it right while this one waited for the locks}
       End;
-    If FileSize(BT^.DiaFile) > 1 Then
-      If Not Repair Then
-        Begin
-        If Not HaveLock Then
+    If Valid Then
+      NetGetFlags(FS)
+    Else
+      Begin
+      If FileSize(BT^.DiaFile) > 1 Then
+        If Not Repair Then
           Begin
-          NetUnLockPart2;
-          NetUnLockPart1;
+          If Not HaveLock Then
+            Begin
+            NetUnLockPart2;
+            NetUnLockPart1;
+            End;
+          Exit;
           End;
-        Exit;
-        End;
-    FillChar(FS, SizeOf(FS), $FF);
+      FillChar(FS, SizeOf(FS), $FF);
+      End;
     NetReact(FS);
-    If BTError = 0 Then
+    If (BTError = 0) and (Not Valid) Then
       NetPutFlags(FS, True);
     If Not HaveLock Then
       Begin

@@ -177,7 +177,7 @@ the K bytes back to page `pageRef` of key `keyNr`; stop at `Word 2000` or at the
 end of the file (a record cut off by the crash is ignored - the data files had
 not been touched yet).  Then the file is cut to 1 byte.  The original does not
 shorten `.DAT`/`.IX`; MKBTF cuts them to the length the restored headers
-say.  What the original does not undo: a record deleted by DeleteRec had its
+say.  The sizes come from the headers as read from the files at that moment, not from a station's memory: another station may have added records since it last looked, and cutting to its old sizes would destroy them.  What the original does not undo: a record deleted by DeleteRec had its
 first 4 bytes overwritten with the chain link.
 
 Network form (shared use; `OpenShared`): a quiet `.DIA` has the length
