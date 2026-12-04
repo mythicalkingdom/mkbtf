@@ -17,7 +17,36 @@ Unit MKFile;
 
 Interface
 
+{$IFDEF UNIX}
 Uses Classes, SysUtils, BaseUnix, Dos;                   {Dos last: its names (FindFirst, SearchRec, ...) are the ones used unqualified below}
+{$ELSE}
+Uses Classes, SysUtils, Dos;
+{$ENDIF}                   {Dos last: its names (FindFirst, SearchRec, ...) are the ones used unqualified below}
+
+{$IFDEF WINDOWS}
+Type  { the names BaseUnix has on Linux, for the routines below and for their callers }
+  TUid = LongWord;
+  TGid = LongWord;
+  PUtimBuf = ^TUtimBuf;
+  TUtimBuf = Record
+    actime, modtime: Int64;
+    End;
+  Stat = Record
+    st_mode: LongInt;
+    st_dev: Int64;
+    st_ino: Int64;
+    st_size: Int64;
+    st_mtime: Int64;
+    st_mtime_nsec: LongInt;
+    End;
+
+Const
+  O_RDONLY = 0;       O_WRONLY = 1;       O_RDWR = 2;        O_CREAT = $40;     O_EXCL = $80;
+  O_TRUNC = $200;     O_APPEND = $400;    O_NONBLOCK = 0;    O_NOCTTY = 0;
+  F_OK = 0;           X_OK = 1;           W_OK = 2;          R_OK = 4;
+
+Function fpS_ISDIR(Mode: LongInt): Boolean;
+{$ENDIF}
 
 Const
   fmReadOnly = 0;          {FileMode constants}
@@ -181,15 +210,34 @@ Procedure mfFindClose(Var SR: TSearchRec); Overload;
 Function  mfFileOpen(Const N: String; Mode: LongInt): THandle;
 Function  mfFpOpen(Const N: String; Flags: LongInt): LongInt; Overload;
 Function  mfFpOpen(Const N: String; Flags: LongInt; Mode: LongInt): LongInt; Overload;
+Function  mfIsAbsPath(Const P: String): Boolean;
+  { a full path: Linux starts with /; Windows also with \ (a share) or a drive letter (C:) }
+Function  mfS_ISDIR(Mode: LongInt): Boolean;                   {the Mode of a TMKStat is a folder}
+
+Type
+  {$IFDEF UNIX}TUtimBuf = UtimBuf;{$ENDIF}
+  TMKStat = Stat;                        {the file information of mfFpStat (st_size, st_mtime, st_mode ...), the same name on both platforms}
+
 Function  mfFpStat(Const N: String; Var Info: Stat): LongInt;
 Function  mfFpLStat(Const N: String; Var Info: Stat): LongInt;
 Function  mfFpUnlink(Const N: String): LongInt;
 Function  mfFpRename(Const Old, New: String): LongInt;
 Function  mfFpAccess(Const N: String; Mode: LongInt): LongInt;
+Const
+  mfF_OK = 0;  mfX_OK = 1;  mfW_OK = 2;  mfR_OK = 4;           {the Mode of mfFpAccess, on both platforms}
+Const                                                                   {the Flags of mfFpOpen, on both platforms (on Linux the ones of BaseUnix)}
+  mfO_RDONLY = {$IFDEF UNIX}O_RDONLY{$ELSE}0{$ENDIF};
+  mfO_WRONLY = {$IFDEF UNIX}O_WRONLY{$ELSE}1{$ENDIF};
+  mfO_RDWR   = {$IFDEF UNIX}O_RDWR{$ELSE}2{$ENDIF};
+  mfO_CREAT  = {$IFDEF UNIX}O_CREAT{$ELSE}$40{$ENDIF};
+  mfO_EXCL   = {$IFDEF UNIX}O_EXCL{$ELSE}$80{$ENDIF};
+  mfO_TRUNC  = {$IFDEF UNIX}O_TRUNC{$ELSE}$200{$ENDIF};
+  mfO_APPEND = {$IFDEF UNIX}O_APPEND{$ELSE}$400{$ENDIF};
 Function  mfFpMkDir(Const N: String; Mode: LongInt): LongInt;
 Function  mfFpRmDir(Const N: String): LongInt;
 Function  mfFpChDir(Const N: String): LongInt;
 Function  mfFpChmod(Const N: String; Mode: LongInt): LongInt;
+Function  mfFpLink(Const Src, Dst: String): LongInt;
 Function  mfFpSymlink(Const Target, Link: String): LongInt;
 Function  mfFpReadLink(Const N: String): String;
 Function  mfFpChown(Const N: String; Owner: TUid; Group: TGid): LongInt;
@@ -202,7 +250,7 @@ Function  mfGetCurrentDir: String;
 Implementation
 
 Uses
-  MKString, MKPlat;
+  {$IFDEF WINDOWS}MKFileWin, {$ENDIF}MKString, MKPlat;
 
 Const
   AllFilesMask = {$IFDEF UNIX}'*'{$ELSE}'*.*'{$ENDIF};  {FPC's Dos unit on Unix needs '*', not '*.*'}
@@ -1445,6 +1493,8 @@ Function mfFileOpen(Const N: String; Mode: LongInt): THandle;
   End;
 
 
+{$IFDEF UNIX}
+
 Function mfFpOpen(Const N: String; Flags: LongInt): LongInt;
   Begin
   mfFpOpen := BaseUnix.fpOpen(N, Flags);
@@ -1511,6 +1561,12 @@ Function mfFpChmod(Const N: String; Mode: LongInt): LongInt;
   End;
 
 
+Function mfFpLink(Const Src, Dst: String): LongInt;
+  Begin
+  mfFpLink := BaseUnix.fpLink(PChar(AnsiString(Src)), PChar(AnsiString(Dst)));
+  End;
+
+
 Function mfFpSymlink(Const Target, Link: String): LongInt;
   Begin
   mfFpSymlink := BaseUnix.fpSymlink(PChar(AnsiString(Target)), PChar(AnsiString(Link)));
@@ -1534,6 +1590,121 @@ Function mfFpUtime(Const N: String; Times: PUtimBuf): LongInt;
   mfFpUtime := BaseUnix.fpUtime(N, Times);
   End;
 
+{$ELSE}
+
+Function fpS_ISDIR(Mode: LongInt): Boolean;
+  Begin
+  fpS_ISDIR := (Mode And $F000) = $4000;
+  End;
+
+
+Function mfFpOpen(Const N: String; Flags: LongInt): LongInt;
+  Begin
+  mfFpOpen := wfOpen(N, Flags);
+  End;
+
+
+Function mfFpOpen(Const N: String; Flags: LongInt; Mode: LongInt): LongInt;
+  Begin
+  mfFpOpen := wfOpen(N, Flags);            {the mode (permissions) has no meaning here}
+  End;
+
+
+Function mfFpStat(Const N: String; Var Info: Stat): LongInt;
+  Begin
+  FillChar(Info, SizeOf(Info), 0);
+  mfFpStat := wfStat(N, Info.st_mode, Info.st_size, Info.st_mtime, Info.st_mtime_nsec);
+  If Info.st_mode <> 0 Then
+    wfFileId(N, Info.st_dev, Info.st_ino);   {the identity of the file: volume and file index}
+  End;
+
+
+Function mfFpLStat(Const N: String; Var Info: Stat): LongInt;
+  Begin
+  mfFpLStat := mfFpStat(N, Info);
+  End;
+
+
+Function mfFpUnlink(Const N: String): LongInt;
+  Begin
+  mfFpUnlink := wfUnlink(N);
+  End;
+
+
+Function mfFpRename(Const Old, New: String): LongInt;
+  Begin
+  mfFpRename := wfRename(Old, New);
+  End;
+
+
+Function mfFpAccess(Const N: String; Mode: LongInt): LongInt;
+  Begin
+  mfFpAccess := wfAccess(N, Mode);
+  End;
+
+
+Function mfFpMkDir(Const N: String; Mode: LongInt): LongInt;
+  Begin
+  mfFpMkDir := wfMkDir(N);
+  End;
+
+
+Function mfFpRmDir(Const N: String): LongInt;
+  Begin
+  mfFpRmDir := wfRmDir(N);
+  End;
+
+
+Function mfFpChDir(Const N: String): LongInt;
+  Begin
+  mfFpChDir := wfChDir(N);
+  End;
+
+
+Function mfFpChmod(Const N: String; Mode: LongInt): LongInt;
+  Begin
+  mfFpChmod := wfChmod(N, Mode);
+  End;
+
+
+Function CreateHardLinkW(NewName, Existing: PWideChar; Attr: Pointer): LongBool; stdcall; external 'kernel32' name 'CreateHardLinkW';
+
+
+Function mfFpLink(Const Src, Dst: String): LongInt;
+  Begin
+  If CreateHardLinkW(PWideChar(UnicodeString(Src)), PWideChar(UnicodeString(Dst)), Nil) Then
+    mfFpLink := 0
+  Else
+    mfFpLink := -1;
+  End;
+
+
+Function mfFpSymlink(Const Target, Link: String): LongInt;
+  Begin
+  mfFpSymlink := -1;                       {links need a privilege on Windows: not made}
+  End;
+
+
+Function mfFpReadLink(Const N: String): String;
+  Begin
+  mfFpReadLink := '';
+  End;
+
+
+Function mfFpChown(Const N: String; Owner: TUid; Group: TGid): LongInt;
+  Begin
+  mfFpChown := 0;                          {there are no owners to set}
+  End;
+
+
+Function mfFpUtime(Const N: String; Times: PUtimBuf): LongInt;
+  Begin
+  mfFpUtime := wfUtime(N, Times^.actime, Times^.modtime);
+  End;
+
+
+{$ENDIF}
+
 
 Function mfFileSetDate(Const N: String; Age: LongInt): LongInt;
   Begin
@@ -1550,6 +1721,22 @@ Function mfSetCurrentDir(Const D: String): Boolean;
 Function mfGetCurrentDir: String;
   Begin
   mfGetCurrentDir := SysUtils.GetCurrentDir;
+  End;
+
+
+Function mfIsAbsPath(Const P: String): Boolean;
+  Begin
+  mfIsAbsPath := (P <> '') And ((P[1] = '/')
+  {$IFDEF WINDOWS}
+    Or (P[1] = '\') Or ((Length(P) >= 2) And (P[2] = ':'))
+  {$ENDIF}
+    );
+  End;
+
+
+Function mfS_ISDIR(Mode: LongInt): Boolean;
+  Begin
+  mfS_ISDIR := (Mode And $F000) = $4000;
   End;
 
 

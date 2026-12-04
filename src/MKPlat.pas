@@ -48,6 +48,18 @@ Function  MKProcessID: LongInt;
 Function  MKTicks: Int64;
   { Milliseconds from a monotonic clock (only differences mean anything) }
 
+Function  MKUserTag: String;
+  { a name for this user that is safe in a file name: the user id (Linux), the user name (Windows) }
+
+Function  MKTempDir: String;
+  { the folder for temporary files, with the closing separator }
+
+Function  MKUnixTime: Int64;
+  { Seconds since 1970-01-01 00:00:00 UTC }
+
+Function  MKFreeBytes(Const Dir: String): Int64;
+  { Bytes free on the disk of Dir for this user; -1 when it cannot be told }
+
 Function  MKLocalUtcOffset: LongInt;
   { Minutes EAST of UTC for this computer's time zone right now }
 
@@ -89,6 +101,34 @@ Function MKLocalUtcOffset: LongInt;
 
 
 {$IFDEF UNIX}
+
+Function MKUserTag: String;
+  Begin
+  MKUserTag := IntToStr(fpGetUid);
+  End;
+
+
+Function MKTempDir: String;
+  Begin
+  MKTempDir := '/tmp/';
+  End;
+
+
+Function MKUnixTime: Int64;
+  Begin
+  MKUnixTime := fpTime;
+  End;
+
+
+Function MKFreeBytes(Const Dir: String): Int64;
+  Var
+    B: TStatFS;
+
+  Begin
+  MKFreeBytes := -1;
+  If fpStatFS(PChar(AnsiString(Dir)), @B) = 0 Then
+    MKFreeBytes := Int64(B.bavail) * B.bsize;
+  End;
 
 Const
   { fcntl lock types - the FPC RTL defines these on BSD but not on Linux }
@@ -185,6 +225,42 @@ Function MKFileStamp(Handle: THandle; Var Size, MTimeNs: Int64): Boolean;
   End;
 
 {$ELSE}  { Windows }
+
+Function MKUserTag: String;
+  Begin
+  MKUserTag := GetEnvironmentVariable('USERNAME');
+  If MKUserTag = '' Then
+    MKUserTag := 'user';
+  End;
+
+
+Function MKTempDir: String;
+  Begin
+  MKTempDir := IncludeTrailingPathDelimiter(GetTempDir);
+  End;
+
+
+Function MKUnixTime: Int64;
+  Var
+    FT: FILETIME;
+    T: Int64;
+
+  Begin
+  GetSystemTimeAsFileTime(FT);
+  T := (Int64(FT.dwHighDateTime) Shl 32) Or FT.dwLowDateTime;
+  MKUnixTime := (T - 116444736000000000) Div 10000000;
+  End;
+
+
+Function MKFreeBytes(Const Dir: String): Int64;
+  Var
+    Avail, Total, Free: QWord;
+
+  Begin
+  MKFreeBytes := -1;
+  If GetDiskFreeSpaceExW(PWideChar(UnicodeString(Dir)), @Avail, @Total, @Free) Then
+    MKFreeBytes := Int64(Avail);
+  End;
 
 Function MKLockRegion(Handle: THandle; Start, Len: LongInt; Lock: Boolean): Word;
   Var
