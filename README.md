@@ -19,6 +19,7 @@ like the other MK units. Tested with FPC 3.2.2 on Linux.
 | `tests/btfdump.pas`, `tests/mkdemo.pas` | dump tool; makes NETDEMO-layout files and replays operations |
 | `tests/mkkeys.py`, `tests/mkscenario.py`, `tests/netdemo_keys.sh`, `tests/compare_original.sh`, `tests/btfcmp.py` | run the original NETDEMO.EXE headless in DOSBox-X on the same operations as MKBTF and compare the files |
 | `tests/netdemo_run.sh` | older: NETDEMO in a DOSBox-X window with screenshots (AUTOTYPE) |
+| `tests/wincheck.sh` | cross-compiles the units and tests for win64 and runs them under wine (`MK_WIN64_UNITS` = the win64 run-time units; `full` adds the save-mode and several-programs tests) |
 | `build.sh` | `./build.sh`, `./build.sh test`, `./build.sh clean` |
 | `original/` | the Borland Pascal sources, utilities and sample files (`ADDRESS.DAT/IX`) |
 
