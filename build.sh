@@ -7,6 +7,7 @@
 #   ./build.sh clean     remove build/ output
 set -e
 cd "$(dirname "$0")"
+. tools/mkrtl.sh || exit 1   # MKRTL: the base units (sibling ../mkrtl, the submodule mkrtl, or $MKRTL)
 mkdir -p build
 
 case "$1" in
@@ -16,7 +17,7 @@ case "$1" in
 esac
 
 # -B rebuilds every unit, so a stale .ppu can never hide a source change.
-fpc -B -vewn -Fusrc -Fisrc -FUbuild -FEbuild tests/testbtf.pas
+fpc -B -vewn -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FUbuild -FEbuild tests/testbtf.pas
 
 if [ "$1" = "test" ]; then
   root=$(pwd)
@@ -35,10 +36,10 @@ if [ "$1" = "test" ]; then
   fi
   rm -rf "$scratch"
   # save mode: crash at about every 7th write, roll back, compare (about 10 seconds)
-  fpc -B -vewn -Fusrc -Fisrc -FUbuild -FEbuild tests/testsave.pas >/dev/null
+  fpc -B -vewn -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FUbuild -FEbuild tests/testsave.pas >/dev/null
   python3 -I tests/savetest.py 300 7 || exit 1
   # several programs at once on one fileblock, and killed ones (about 15 seconds)
-  fpc -B -vewn -Fusrc -Fisrc -FUbuild -FEbuild tests/testnet.pas >/dev/null
+  fpc -B -vewn -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FUbuild -FEbuild tests/testnet.pas >/dev/null
   python3 -I tests/nettest.py 6 150 || exit 1
   after=$(find original -name 'ADDRESS.*' -exec md5sum {} + 2>/dev/null | sort)
   [ "$before" = "$after" ] && echo "samples unchanged" || { echo "SAMPLES WERE MODIFIED"; exit 1; }
