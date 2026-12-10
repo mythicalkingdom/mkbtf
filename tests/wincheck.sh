@@ -13,16 +13,18 @@ U=${1:-$MK_WIN64_UNITS}
 if [ -z "$U" ] || [ ! -f "$U/sysutils.ppu" ]; then echo "wincheck: skipped (no win64 units; set MK_WIN64_UNITS)"; exit 0; fi
 cd "$(dirname "$0")/.." || exit 1
 ROOT=$(pwd)
+. tools/mkrtl.sh || exit 1   # MKRTL: the base units (sibling ../mkrtl, the submodule mkrtl, or $MKRTL)
 # the packages of the FPC source tree that the units use: the source tree is three folders above the units
 SRC=$(cd "$U/../../.." 2>/dev/null && pwd)
 PK="-Fu$SRC/packages/rtl-extra/src/win -Fu$SRC/packages/rtl-extra/src/inc -Fi$SRC/packages/rtl-extra/src/win -Fi$SRC/packages/rtl-extra/src/inc -Fu$SRC/packages/winunits-base/src -Fu$SRC/packages/hash/src -Fu$SRC/packages/fcl-base/src"
 W=$ROOT/build/win
 rm -rf "$W"; mkdir -p "$W/o" "$W/t" "$W/work"
 fail=0
-FPCW="fpc -Twin64 -Px86_64 -B -Fu$U $PK -Fusrc -Fisrc -FU$W/o -XPx86_64-w64-mingw32-"
+FPCW="fpc -Twin64 -Px86_64 -B -Fu$U $PK -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FU$W/o -XPx86_64-w64-mingw32-"
 
 for u in MKFileWin MKPlat MKString MKFile MKBTF; do
-  if $FPCW -vewn -s src/$u.pas > "$W/$u.log" 2>&1; then
+  f=src/$u.pas; [ -f "$f" ] || f="$MKRTL/src/$u.pas"
+  if $FPCW -vewn -s $f > "$W/$u.log" 2>&1; then
     n=$(grep -c Warning "$W/$u.log")
     [ "$n" = 0 ] || { echo "wincheck: $u has warnings"; grep Warning "$W/$u.log" | head -3; }
   else echo "wincheck: $u FAILED"; grep -E "Error|Fatal" "$W/$u.log" | head -5; fail=1; fi

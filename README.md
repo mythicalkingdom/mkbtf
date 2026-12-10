@@ -23,6 +23,11 @@ like the other MK units. Tested with FPC 3.2.2 on Linux.
 | `build.sh` | `./build.sh`, `./build.sh test`, `./build.sh clean` |
 | `original/` | the Borland Pascal sources, utilities and sample files (`ADDRESS.DAT/IX`) |
 
+## Building
+
+The base units (`MKFile`, `MKPlat`, `MKString` ...) come from the project [mkrtl](https://github.com/mythicalkingdom/mkrtl), a git submodule: clone with `git clone --recurse-submodules` (or run `git submodule update --init`).
+A sibling checkout `../mkrtl` is used first when it exists, `MKRTL=dir` overrides it.  `./build.sh` and `./build.sh test` do the rest.
+
 ## Use
 
 ```pascal

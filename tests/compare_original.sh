@@ -10,9 +10,10 @@
 # Work files go to a new folder under $TMPDIR (kept; its name is printed).
 set -e
 root=$(cd "$(dirname "$0")/.." && pwd)
+MKRTL=$(cd "$root" && . tools/mkrtl.sh && cd "$MKRTL" && pwd) || exit 1   # the base units project (absolute: the script is run from anywhere)
 seed=$1; a1=$2; dels=$3; a2=$4; start=${5:-130}
-[ -x "$root/build/mkdemo" ] || (cd "$root" && fpc -B -vewn -Fusrc -Fisrc -FUbuild -FEbuild tests/mkdemo.pas >/dev/null)
-[ -x "$root/build/btfdump" ] || (cd "$root" && fpc -B -vewn -Fusrc -Fisrc -FUbuild -FEbuild tests/btfdump.pas >/dev/null)
+[ -x "$root/build/mkdemo" ] || (cd "$root" && fpc -B -vewn -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FUbuild -FEbuild tests/mkdemo.pas >/dev/null)
+[ -x "$root/build/btfdump" ] || (cd "$root" && fpc -B -vewn -Fusrc -Fu"$MKRTL/src" -Fi"$MKRTL/src" -Fisrc -FUbuild -FEbuild tests/btfdump.pas >/dev/null)
 w=$(mktemp -d); echo "work folder: $w"
 mkdir "$w/start" "$w/mk"
 "$root/build/mkdemo" fresh "$w/start" "$start" >/dev/null
